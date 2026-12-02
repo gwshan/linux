@@ -154,7 +154,7 @@ static long cmm_alloc_pages(long nr)
 			break;
 		}
 
-		page = balloon_page_alloc();
+		page = balloon_page_alloc(0);
 		if (!page)
 			break;
 		rc = plpar_page_set_loaned(page);
