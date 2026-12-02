@@ -674,7 +674,7 @@ static int vmballoon_alloc_page_list(struct vmballoon *b,
 				page = alloc_pages(__GFP_HIGHMEM|__GFP_NOWARN|
 					__GFP_NOMEMALLOC, VMW_BALLOON_2M_ORDER);
 			else
-				page = balloon_page_alloc();
+				page = balloon_page_alloc(0);
 
 			vmballoon_stats_page_inc(b, VMW_BALLOON_PAGE_STAT_ALLOC,
 						 ctl->page_size);
