@@ -242,6 +242,62 @@ static void set_page_pfns(struct virtio_balloon *vb,
 					  page_to_balloon_pfn(page) + i);
 }
 
+#ifdef CONFIG_ARM64
+static void reserve_pages(struct virtio_balloon *vb, size_t num,
+			  struct list_head *page_list)
+{
+	struct page *page;
+	size_t num_pfns;
+	unsigned int order, i;
+
+	/* We can only do one array worth at a time */
+	num = min(num, ARRAY_SIZE(vb->pfns));
+
+	/*
+	 * For arm64, it's preferred 64KB memory chunk is allocated
+	 * so that the resident memory can be dropped on the host
+	 * side when it has 64KB page size.
+	 */
+	order = get_order(SZ_64K);
+
+	for (num_pfns = 0; num_pfns < num;
+	     num_pfns += (VIRTIO_BALLOON_PAGES_PER_PAGE << order)) {
+		/* Fall back to order 0 if there are insufficient pages */
+		if (order > 0 &&
+		    (num - num_pfns) < (VIRTIO_BALLOON_PAGES_PER_PAGE << order))
+			order = 0;
+
+		/*
+		 * Once an order-N allocation fails, stay at order 0 for
+		 * the rest of this call
+		 */
+		page = balloon_page_alloc(order);
+		if (!page && order > 0) {
+			order = 0;
+			page = balloon_page_alloc(order);
+		}
+
+		if (!page) {
+			dev_info_ratelimited(&vb->vdev->dev,
+					     "Out of puff! Can't get %u pages\n",
+					     VIRTIO_BALLOON_PAGES_PER_PAGE);
+			/* Sleep for at least 1/5 of a second before retry. */
+			msleep(200);
+			break;
+		}
+
+		/* Split the compound page if necessary */
+		if (order > 0)
+			split_page(page, order);
+
+		/* Add subpages to the list */
+		for (i = 0; i < (1 << order); i++)
+			list_add(&page[i].lru, page_list);
+	}
+}
+
+#else /* !CONFIG_ARM64 */
+
 static void reserve_pages(struct virtio_balloon *vb, size_t num,
 			  struct list_head *page_list)
 {
@@ -267,6 +323,7 @@ static void reserve_pages(struct virtio_balloon *vb, size_t num,
 		list_add(&page->lru, page_list);
 	}
 }
+#endif /* CONFIG_ARM64 */
 
 static unsigned int fill_balloon(struct virtio_balloon *vb, size_t num)
 {
