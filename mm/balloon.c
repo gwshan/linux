@@ -138,13 +138,15 @@ EXPORT_SYMBOL_GPL(balloon_page_list_dequeue);
  * balloon_page_alloc - allocates a new page for insertion into the balloon
  *			page list.
  *
- * Driver must call this function to properly allocate a new balloon page.
- * Driver must call balloon_page_enqueue before definitively removing the page
- * from the guest system.
+ * @order: Order of the page allocation
  *
- * Return: struct page for the allocated page or NULL on allocation failure.
+ * Driver must call this function to properly allocate new balloon pages.
+ * Driver must call balloon_page_enqueue before definitively removing
+ * the pages from the guest system.
+ *
+ * Return: struct page for the allocated pages or NULL on allocation failure.
  */
-struct page *balloon_page_alloc(void)
+struct page *balloon_page_alloc(unsigned int order)
 {
 	gfp_t gfp_flags = __GFP_NOMEMALLOC | __GFP_NORETRY | __GFP_NOWARN;
 
@@ -153,7 +155,7 @@ struct page *balloon_page_alloc(void)
 	else
 		gfp_flags |= GFP_HIGHUSER;
 
-	return alloc_page(gfp_flags);
+	return alloc_pages(gfp_flags, order);
 }
 EXPORT_SYMBOL_GPL(balloon_page_alloc);
 

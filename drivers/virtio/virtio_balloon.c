@@ -254,7 +254,7 @@ static unsigned int fill_balloon(struct virtio_balloon *vb, size_t num)
 
 	for (num_pfns = 0; num_pfns < num;
 	     num_pfns += VIRTIO_BALLOON_PAGES_PER_PAGE) {
-		page = balloon_page_alloc();
+		page = balloon_page_alloc(0);
 
 		if (!page) {
 			dev_info_ratelimited(&vb->vdev->dev,
