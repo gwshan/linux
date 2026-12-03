@@ -58,7 +58,7 @@ struct balloon_dev_info {
 	bool adjust_managed_page_count;
 };
 
-struct page *balloon_page_alloc(void);
+struct page *balloon_page_alloc(unsigned int order);
 void balloon_page_enqueue(struct balloon_dev_info *b_dev_info,
 		struct page *page);
 struct page *balloon_page_dequeue(struct balloon_dev_info *b_dev_info);
