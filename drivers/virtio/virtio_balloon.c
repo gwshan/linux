@@ -242,14 +242,13 @@ static void set_page_pfns(struct virtio_balloon *vb,
 					  page_to_balloon_pfn(page) + i);
 }
 
-static unsigned int fill_balloon(struct virtio_balloon *vb, size_t num)
+static void reserve_pages(struct virtio_balloon *vb, size_t num,
+			  struct list_head *page_list)
 {
-	unsigned int num_allocated_pages;
-	struct page *page, *next;
-	unsigned int num_pfns;
-	LIST_HEAD(pages);
+	struct page *page;
+	size_t num_pfns;
 
-	/* We can only do one array worth at a time. */
+	/* We can only do one array worth at a time */
 	num = min(num, ARRAY_SIZE(vb->pfns));
 
 	for (num_pfns = 0; num_pfns < num;
@@ -265,8 +264,17 @@ static unsigned int fill_balloon(struct virtio_balloon *vb, size_t num)
 			break;
 		}
 
-		list_add(&page->lru, &pages);
+		list_add(&page->lru, page_list);
 	}
+}
+
+static unsigned int fill_balloon(struct virtio_balloon *vb, size_t num)
+{
+	unsigned int num_allocated_pages;
+	struct page *page, *next;
+	LIST_HEAD(pages);
+
+	reserve_pages(vb, num, &pages);
 
 	mutex_lock(&vb->balloon_lock);
 
