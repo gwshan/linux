@@ -404,10 +404,12 @@ static inline bool arch_tlbbatch_should_defer(struct mm_struct *mm)
  * This will save the time waiting on DSB comparing issuing a TLBI;DSB sequence
  * for each page.
  */
+#ifdef CONFIG_ARCH_WANT_BATCHED_UNMAP_TLB_FLUSH
 static inline void arch_tlbbatch_flush(struct arch_tlbflush_unmap_batch *batch)
 {
 	__tlbi_sync_s1ish_batch();
 }
+#endif
 
 /*
  * This is meant to avoid soft lock-ups on large TLB flushing ranges and not
@@ -697,6 +699,7 @@ static inline void __flush_tlb_kernel_pgtable(unsigned long kaddr)
 	isb();
 }
 
+#ifdef CONFIG_ARCH_WANT_BATCHED_UNMAP_TLB_FLUSH
 static inline void arch_tlbbatch_add_pending(struct arch_tlbflush_unmap_batch *batch,
 		struct mm_struct *mm, unsigned long start, unsigned long end)
 {
@@ -705,6 +708,7 @@ static inline void arch_tlbbatch_add_pending(struct arch_tlbflush_unmap_batch *b
 	__flush_tlb_range(&vma, start, end, PAGE_SIZE, 3,
 			  TLBF_NOWALKCACHE | TLBF_NOSYNC);
 }
+#endif
 
 static inline bool __pte_flags_need_flush(ptval_t oldval, ptval_t newval)
 {
