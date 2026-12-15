@@ -370,9 +370,11 @@ static inline void lru_gen_update_size(struct lruvec *lruvec, int type,
 	VM_WARN_ON_ONCE(old_gen == -1 && new_gen == -1);
 
 	if (old_gen >= 0)
-		atomic_long_sub(delta, &lrugen->nr_pages[old_gen][type][zone]);
+		WRITE_ONCE(lrugen->nr_pages[old_gen][type][zone],
+			   lrugen->nr_pages[old_gen][type][zone] - delta);
 	if (new_gen >= 0)
-		atomic_long_add(delta, &lrugen->nr_pages[new_gen][type][zone]);
+		WRITE_ONCE(lrugen->nr_pages[new_gen][type][zone],
+			   lrugen->nr_pages[new_gen][type][zone] + delta);
 }
 
 static inline unsigned long lru_gen_folio_seq(const struct lruvec *lruvec,
