@@ -3651,7 +3651,8 @@ static void reset_batch_size(struct lru_gen_mm_walk *walk)
 			continue;
 
 		walk->nr_pages[gen][type][zone] = 0;
-		atomic_long_add(delta, &lrugen->nr_pages[gen][type][zone]);
+		WRITE_ONCE(lrugen->nr_pages[gen][type][zone],
+			   lrugen->nr_pages[gen][type][zone] + delta);
 	}
 
 	/* apply batched active/inactive updates */
@@ -4278,8 +4279,11 @@ static bool inc_min_seq(struct lruvec *lruvec, int type, int swappiness)
 		}
 		flush_lru_batch(head, &batch_end, target_list);
 
-		atomic_long_sub(delta, &lrugen->nr_pages[old_gen][type][zone]);
-		atomic_long_add(delta, &lrugen->nr_pages[target_gen][type][zone]);
+
+		WRITE_ONCE(lrugen->nr_pages[old_gen][type][zone],
+			   lrugen->nr_pages[old_gen][type][zone] - delta);
+		WRITE_ONCE(lrugen->nr_pages[target_gen][type][zone],
+			   lrugen->nr_pages[target_gen][type][zone] + delta);
 		if (!remaining)
 			return false;
 	}
@@ -4897,7 +4901,7 @@ static void __lru_gen_reparent_memcg(struct lruvec *child_lruvec, struct lruvec 
 	 * so the read/set/add operations below are safe.
 	 */
 	for (gen = 0; gen < MAX_NR_GENS; gen++) {
-		long nr_pages = atomic_long_read(&child_lrugen->nr_pages[gen][type][zone]);
+		long nr_pages = child_lrugen->nr_pages[gen][type][zone];
 
 		/* Assuming that child pages are colder than parent pages */
 		list_splice_tail_init(&child_lrugen->folios[gen][type][zone],
@@ -4907,8 +4911,9 @@ static void __lru_gen_reparent_memcg(struct lruvec *child_lruvec, struct lruvec 
 		if (!nr_pages)
 			continue;
 
-		atomic_long_set(&child_lrugen->nr_pages[gen][type][zone], 0);
-		atomic_long_add(nr_pages, &parent_lrugen->nr_pages[gen][type][zone]);
+		WRITE_ONCE(child_lrugen->nr_pages[gen][type][zone], 0);
+		WRITE_ONCE(parent_lrugen->nr_pages[gen][type][zone],
+			   parent_lrugen->nr_pages[gen][type][zone] + nr_pages);
 	}
 }
 
