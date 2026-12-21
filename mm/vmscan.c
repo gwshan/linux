@@ -3430,8 +3430,7 @@ static int __folio_inc_gen(struct folio *folio, int old_gen, bool *increased)
 
 		/* folio_update_gen() has promoted this page? */
 		if (new_gen >= 0 && new_gen != old_gen) {
-			if (increased)
-				*increased = false;
+			*increased = false;
 			return new_gen;
 		}
 
@@ -3442,8 +3441,7 @@ static int __folio_inc_gen(struct folio *folio, int old_gen, bool *increased)
 		lru_set_refs_flags(&new_flags, 0);
 	} while (!try_cmpxchg(folio_flags(folio, 0), &old_flags, new_flags));
 
-	if (increased)
-		*increased = true;
+	*increased = true;
 	return new_gen;
 }
 
