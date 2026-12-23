@@ -4097,7 +4097,7 @@ static bool inc_min_seq(struct lruvec *lruvec, int type, int swappiness)
 				batch_end = &folio->lru;
 
 				/* don't count the workingset being lazily promoted */
-				if (refs + workingset != BIT(LRU_REFS_WIDTH) + 1) {
+				if (refs + workingset != LRU_REFS_MAX + 1) {
 					int tier = lru_tier_from_refs(refs, workingset);
 
 					WRITE_ONCE(lrugen->protected[hist][type][tier],
@@ -4843,12 +4843,12 @@ static bool sort_folio(struct lruvec *lruvec, struct folio *folio, struct scan_c
 	}
 
 	/* protected */
-	if (tier > tier_idx || refs + workingset == BIT(LRU_REFS_WIDTH) + 1) {
+	if (tier > tier_idx || refs + workingset == LRU_REFS_MAX + 1) {
 		gen = folio_inc_gen(lruvec, folio);
 		list_move(&folio->lru, &lrugen->folios[gen][type][zone]);
 
 		/* don't count the workingset being lazily promoted */
-		if (refs + workingset != BIT(LRU_REFS_WIDTH) + 1) {
+		if (refs + workingset != LRU_REFS_MAX + 1) {
 			int hist = lru_hist_from_seq(lrugen->min_seq[type]);
 
 			WRITE_ONCE(lrugen->protected[hist][type][tier],
